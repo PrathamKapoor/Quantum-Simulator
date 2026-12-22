@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { AppProvider, useApp } from "./lib/appstate";
+import { HOSTED_STATELESS } from "./lib/api";
 import { WorkspaceSearch } from "./components/WorkspaceSearch";
 
 import Dashboard from "./pages/Dashboard";
@@ -25,7 +26,7 @@ const PAGES: Record<string, { label: string; component: React.ComponentType }> =
   optimize: { label: "Optimization & QML", component: OptimizeLab },
   info: { label: "Information Theory", component: InfoTheoryLab },
   hardware: { label: "Hardware Lab", component: HardwareLab },
-  experiments: { label: "Experiments", component: Experiments },
+  experiments: { label: "Experiments", component: HOSTED_STATELESS ? HostedExperiments : Experiments },
   docs: { label: "Documentation", component: DocsPage },
   book: { label: "Book Lab", component: BookLab },
 };
@@ -36,6 +37,10 @@ const GROUPS = [
   { label: "Library", pages: ["experiments", "book", "docs"] },
 ];
 const ICONS: Record<string, string> = { dashboard: "▦", circuit: "⊕", algorithms: "∿", network: "◇", qec: "⊞", protocols: "⌁", optimize: "↗", info: "◉", hardware: "▤", experiments: "⊙", book: "▧", docs: "≡" };
+
+function HostedExperiments() {
+  return <section className="panel"><h1 className="page-title">Experiments</h1><p>Saved experiments, job history and background workers require a persistent backend. The hosted circuit, algorithm, network and other simulation workspaces remain available.</p></section>;
+}
 
 function Shell() {
   const { theme, toggleTheme, backendOk } = useApp();
@@ -72,7 +77,7 @@ function Shell() {
       <div className="main">
         <header className="toolbar">
           <strong style={{ fontSize: 13 }}>{PAGES[page]?.label ?? "Dashboard"}</strong>
-          <span className="toolbar-context">/ Local research</span>
+          <span className="toolbar-context">/ {HOSTED_STATELESS ? "Hosted simulation" : "Local research"}</span>
           <div style={{ flex: 1 }} />
           <WorkspaceSearch destinations={GROUPS.flatMap(group => group.pages.map(key => ({key, label: PAGES[key].label, group: group.label})))} navigate={navigate} />
           <button className="btn secondary small" onClick={toggleTheme} aria-label="Toggle color theme">
@@ -83,6 +88,7 @@ function Shell() {
           </span>
         </header>
         <main className="workspace" id="workspace">
+          {HOSTED_STATELESS && <p className="page-sub" role="note">Hosted mode: live simulations are available; saved experiments and background jobs require a persistent backend.</p>}
           <Active />
         </main>
         <footer className="statusbar">

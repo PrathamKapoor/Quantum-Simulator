@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { get, post } from "../lib/api";
+import { HOSTED_STATELESS, get, post } from "../lib/api";
 
 /** Book Laboratory (milestone 22): the McMahon chapter topics as
  * runnable, validated experiments. Every experiment executes through
@@ -287,8 +287,8 @@ export default function BookLab() {
           <input type="number" min={0} step={1} value={seed}
             disabled={busy} onChange={(e) => setSeed(e.target.valueAsNumber)} />
         </label>
-        <button className="btn" disabled={busy} onClick={run}>
-          {busy ? "Running…" : "Run experiment"}
+        <button className="btn" disabled={busy || HOSTED_STATELESS} onClick={run}>
+          {HOSTED_STATELESS ? "Persistent backend required" : busy ? "Running…" : "Run experiment"}
         </button>
       </div>
       <p style={{ fontSize: 12.5, margin: "8px 0" }}>

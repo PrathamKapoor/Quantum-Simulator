@@ -2,6 +2,7 @@
 
 // API origin: production/dev default stays on 127.0.0.1:8000; override with
 // VITE_API_BASE_URL (e.g. isolated E2E port or remote host).
+export const HOSTED_STATELESS = import.meta.env.VITE_HOSTED_STATELESS === "1";
 export const API = import.meta.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000";
 
 export async function api<T = any>(path: string, init?: RequestInit): Promise<T> {

@@ -1,0 +1,5 @@
+fastapi>=0.110,<1
+numpy>=2,<3
+scipy>=1.13,<2
+pydantic>=2.6,<3
+aiosqlite>=0.20,<1

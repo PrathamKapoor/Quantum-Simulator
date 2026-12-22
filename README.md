@@ -84,3 +84,16 @@ No external API keys are required -- every result is computed locally.
 
 - `QUANTUMLAB_DB` -- SQLite database path (default `backend/quantumlab.db`)
 - `QUANTUMLAB_CORS_ORIGINS` -- comma-separated CORS origins for the API
+
+## Vercel hosted mode
+
+The Vercel project builds the React UI and runs the existing stateless scientific
+API through `api/index.py` on the same origin. This deployment intentionally
+does not start the persistent SQLite database, background job queue, or job
+WebSocket. Saved experiment workflows and Book Lab execution therefore require
+the original long-running backend; they are explicitly disabled in hosted mode.
+Circuit, algorithm, network, cryptography, optimization, hardware and
+information-theory calculations use the existing scientific implementations.
+For full functionality, run the original backend as described above and set
+`VITE_API_BASE_URL` to that service's URL in a normal frontend build without
+`VITE_HOSTED_STATELESS`.

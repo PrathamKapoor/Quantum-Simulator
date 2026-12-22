@@ -261,6 +261,13 @@ def execute_circuit(req: schemas.CircuitExecuteRequest) -> dict:
             "purity": round(dm.purity(), 9),
             "entropy_bits": round(dm.entropy(), 9),
         }
+        if dm.n_qubits <= 8:
+            out["density_probabilities"] = {
+                format(i, f"0{dm.n_qubits}b"): round(float(p), 9)
+                for i, p in enumerate(dm.probabilities()) if p > 1e-12
+            }
+        if dm.n_qubits == 1:
+            out["bloch_vector"] = [round(float(x), 6) for x in dm.bloch_vector()]
     if req.circuit.get("metadata", {}).get("custom_gates"):
         out["notes"] = ["Circuit used custom gates; matrices validated as unitary."]
     return out

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { API } from "../lib/api";
 
 const DOCS: [string, string][] = [
   ["README", "README"],
@@ -16,6 +17,7 @@ const DOCS: [string, string][] = [
   ["Decisions", "ARCHITECTURE_DECISIONS"],
   ["Session Log", "AUTONOMOUS_SESSION_LOG"],
   ["Final Report", "AUTONOMOUS_FINAL_REPORT"],
+  ["Workspace Audit", "WORKSPACE_AUDIT_2026-12-22"],
 ];
 
 export default function DocsPage() {
@@ -23,16 +25,16 @@ export default function DocsPage() {
   const [content, setContent] = useState<string>("");
 
   useEffect(() => {
-    fetch(`/docs-files/${active}.md`)
+    let alive = true;
+    fetch(`${API}/repo-docs/${active}.md`)
       .then((r) => (r.ok ? r.text() : Promise.reject(new Error("not served"))))
-      .then(setContent)
-      .catch(() =>
-        setContent(
+      .then(text => { if (alive) setContent(text); })
+      .catch(() => { if (alive) setContent(
           `# ${active}\n\nThis documentation file lives in the repository at docs/${active}.md.\n` +
-          "Serve the docs directory with the frontend dev server to view it here,\n" +
+          "Start the configured QuantumLab backend to view it here,\n" +
           "or read the file directly in the repository."
-        )
-      );
+        ); });
+    return () => { alive = false; };
   }, [active]);
 
   return (

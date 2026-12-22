@@ -248,6 +248,21 @@ class TestDensityMatrix:
         evolved_rho = rho.apply_unitary(mat, [0, 1])
         assert evolved_rho.fidelity_with_statevector(evolved_sv) > 1 - 1e-10
 
+    @pytest.mark.parametrize("gate,params,operands", [
+        ("S", [], [2]), ("RX", [0.73], [0]), ("RZ", [1.2], [1]),
+        ("CRX", [0.67], [2, 0]),
+    ])
+    def test_complex_density_evolution_matches_dense_reference(self, gate, params, operands):
+        from app.quantum.apply import embed_operator
+        rng = np.random.default_rng(71)
+        amps = rng.normal(size=8) + 1j * rng.normal(size=8)
+        amps /= np.linalg.norm(amps)
+        rho = DensityMatrix.pure(StateVector(amps, 3))
+        u = build_gate(gate, params).matrix
+        full = embed_operator(u, 3, operands)
+        assert np.allclose(rho.apply_unitary(u, operands).matrix,
+                           full @ rho.matrix @ full.conj().T, atol=1e-12)
+
     def test_trace_distance_bounds(self):
         rho = DensityMatrix.pure(StateVector.zero(1))
         sig = DensityMatrix.pure(StateVector.one(1))

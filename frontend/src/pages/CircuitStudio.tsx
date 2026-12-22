@@ -11,12 +11,16 @@ const GATES: Record<string, { arity: number; params: string[] }> = {
   Z: { arity: 1, params: [] },
   S: { arity: 1, params: [] },
   T: { arity: 1, params: [] },
+  SDG: { arity: 1, params: [] },
+  TDG: { arity: 1, params: [] },
   RX: { arity: 1, params: ["theta"] },
   RY: { arity: 1, params: ["theta"] },
   RZ: { arity: 1, params: ["theta"] },
   CX: { arity: 2, params: [] },
   CZ: { arity: 2, params: [] },
   SWAP: { arity: 2, params: [] },
+  CCX: { arity: 3, params: [] },
+  CSWAP: { arity: 3, params: [] },
 };
 
 interface PlacedGate {
@@ -34,6 +38,11 @@ export default function CircuitStudio() {
     { id: 2, gate: "CX", qubits: [0, 1], params: [] },
   ]);
   const [nextId, setNextId] = useState(3);
+  const [target, setTarget] = useState(-1);
+  const [third, setThird] = useState(-1);
+  const [mode, setMode] = useState<"statevector" | "density_matrix">("statevector");
+  const [noise, setNoise] = useState(0);
+  const [runSignature, setRunSignature] = useState("");
   const [shots, setShots] = useState(1024);
   const [seed, setSeed] = useState(42);
   const [result, setResult] = useState<ExecutedCircuit | null>(null);
@@ -42,15 +51,29 @@ export default function CircuitStudio() {
 
   const gateInfo = GATES[selectedGate];
 
+  const signature = JSON.stringify([nQubits, placed, shots, seed, mode, noise]);
   const placeAt = (qubit: number) => {
-    const arity = gateInfo.arity;
-    if (arity === 1) {
-      setPlaced((g) => [...g, { id: nextId, gate: selectedGate, qubits: [qubit], params: gateInfo.params.map(() => Math.PI / 4) }]);
-      setNextId((i) => i + 1);
-    } else if (arity === 2 && qubit + 1 < nQubits) {
-      setPlaced((g) => [...g, { id: nextId, gate: selectedGate, qubits: [qubit, qubit + 1], params: [] }]);
-      setNextId((i) => i + 1);
+    const operands = [qubit];
+    if (gateInfo.arity >= 2) operands.push(target === -1 ? qubit + 1 : target);
+    if (gateInfo.arity === 3) operands.push(third === -1 ? qubit + 2 : third);
+    if (new Set(operands).size !== operands.length || operands.some(q => q < 0 || q >= nQubits)) {
+      setError("Choose distinct, in-range gate operands.");
+      return;
     }
+    setError(null);
+    setPlaced(g => [...g, { id: nextId, gate: selectedGate, qubits: operands, params: gateInfo.params.map(() => Math.PI / 4) }]);
+    setNextId(i => i + 1);
+  };
+
+  const loadPreset = (name: string) => {
+    const gates: PlacedGate[] = name === "bell" ? [
+      { id: 1, gate: "H", qubits: [0], params: [] }, { id: 2, gate: "CX", qubits: [0, 1], params: [] },
+    ] : name === "ghz" ? [
+      { id: 1, gate: "H", qubits: [0], params: [] }, { id: 2, gate: "CX", qubits: [0, 1], params: [] },
+      { id: 3, gate: "CX", qubits: [1, 2], params: [] },
+    ] : [{ id: 1, gate: "H", qubits: [0], params: [] }, { id: 2, gate: "S", qubits: [0], params: [] }];
+    setNQubits(name === "bell" ? 2 : name === "ghz" ? 3 : 1);
+    setPlaced(gates); setNextId(gates.length + 1); setTarget(-1); setThird(-1); setError(null);
   };
 
   const removeGate = (id: number) => setPlaced((g) => g.filter((x) => x.id !== id));
@@ -63,9 +86,8 @@ export default function CircuitStudio() {
     );
   };
 
-  const buildDocument = () => {
+  const buildDocument = (measure = true) => {
     const c = emptyCircuit(nQubits, nQubits, "studio-circuit");
-    let clbit = 0;
     for (const g of placed) {
       c.operations.push({
         kind: "gate",
@@ -75,10 +97,9 @@ export default function CircuitStudio() {
         clbits: [],
         condition: null,
       });
-      void clbit;
     }
     // final measurement of all qubits
-    c.operations.push({
+    if (measure) c.operations.push({
       kind: "measure",
       qubits: Array.from({ length: nQubits }, (_, i) => i),
       clbits: Array.from({ length: nQubits }, (_, i) => i),
@@ -91,14 +112,20 @@ export default function CircuitStudio() {
     setError(null);
     setResult(null);
     try {
-      const circuit = buildDocument();
+      // Density mode samples the diagonal of the unmeasured density matrix.
+      // A terminal measurement would collapse it to one trajectory before sampling.
+      const circuit = buildDocument(mode === "statevector");
       const res = await post<ExecutedCircuit>("/api/circuits/execute", {
         circuit,
         shots,
         seed,
-        mode: "statevector",
+        mode,
+        ...(mode === "density_matrix" && noise > 0 ? { noise_config: {
+          default_gate_error: { type: "depolarizing", probability: noise },
+        }} : {}),
       });
       setResult(res);
+      setRunSignature(signature);
     } catch (e: any) {
       setError(e.message + (e.suggestion ? `\nTry: ${e.suggestion}` : ""));
     } finally {
@@ -116,11 +143,15 @@ export default function CircuitStudio() {
       <h1 className="page-title">Circuit Studio</h1>
       <p className="page-sub">
         Build circuits on the shared simulation engine. Select a gate from the palette,
-        click a qubit row to place it; two-qubit gates span adjacent qubit pairs.
+        click a qubit row to append an operation. Choose explicit operands for controlled gates.
       </p>
 
       <div className="panel">
-        <h3>Gate palette</h3>
+        <div className="studio-heading"><h3>Gate palette</h3><div className="row">
+          <button className="btn secondary small" onClick={() => loadPreset("bell")}>Bell pair</button>
+          <button className="btn secondary small" onClick={() => loadPreset("ghz")}>GHZ</button>
+          <button className="btn secondary small" onClick={() => loadPreset("phase")}>Phase qubit</button>
+        </div></div>
         <div className="gate-palette">
           {Object.entries(GATES).map(([name]) => (
             <button
@@ -132,6 +163,7 @@ export default function CircuitStudio() {
               {name}
             </button>
           ))}
+          <button className="btn secondary small" disabled={!placed.length} onClick={() => setPlaced(gs => gs.slice(0, -1))}>Undo last</button>
           <button className="btn secondary small" onClick={() => setPlaced([])} style={{ marginLeft: 8 }}>
             Clear all
           </button>
@@ -143,6 +175,14 @@ export default function CircuitStudio() {
               <input type="number" min={1} max={12} value={nQubits}
                      onChange={(e) => setNQubits(Math.max(1, Math.min(12, +e.target.value || 1)))} />
             </label>
+            {gateInfo.arity >= 2 && <label className="field">Second operand
+              <select value={target} onChange={e => setTarget(+e.target.value)}>
+                <option value={-1}>Next qubit</option>{Array.from({length: nQubits}, (_, q) => <option key={q} value={q}>q{q}</option>)}
+              </select></label>}
+            {gateInfo.arity === 3 && <label className="field">Third operand
+              <select value={third} onChange={e => setThird(+e.target.value)}>
+                <option value={-1}>Two qubits ahead</option>{Array.from({length: nQubits}, (_, q) => <option key={q} value={q}>q{q}</option>)}
+              </select></label>}
             <span style={{ color: "var(--text-dim)", fontSize: 12 }}>
               Click a cell to place <b>{selectedGate}</b>. Click a placed gate to delete it.
             </span>
@@ -150,29 +190,15 @@ export default function CircuitStudio() {
           {Array.from({ length: nQubits }, (_, q) => (
             <div className="qubit-row" key={q}>
               <span className="qubit-label">|q{q}⟩</span>
-              <div
-                className="gate-cell"
-                style={{ borderRadius: "50%", opacity: 0.35 }}
-                onClick={() => placeAt(q)}
-                role="button"
-                aria-label={`place ${selectedGate} on qubit ${q}`}
-              >+</div>
-              {placed.map((g) =>
-                g.qubits.includes(q) ? (
-                  <div
-                    key={g.id}
-                    className="gate-cell filled"
-                    onClick={() => removeGate(g.id)}
-                    title="click to remove"
-                  >
-                    {g.gate.toUpperCase()}
-                    {g.params.length > 0 && (
-                      <sub style={{ fontSize: 8 }}>{g.params[0].toFixed(2)}</sub>
-                    )}
-                    {g.gate === "CX" && g.qubits[0] === q && <span>•</span>}
-                  </div>
-                ) : null
-              )}
+              <div className="wire-start" aria-hidden="true">|0⟩</div>
+              {placed.map(g => g.qubits.includes(q) ? (
+                <button key={g.id} className="gate-cell filled" onClick={() => removeGate(g.id)}
+                  aria-label={`Remove ${g.gate} operation ${g.id} on qubit ${q}`} title="Click to remove operation">
+                  {g.gate}{g.qubits.length > 1 && <sub>{g.qubits.indexOf(q) + 1}</sub>}
+                </button>
+              ) : <span className="gate-placeholder" key={g.id} aria-hidden="true" />)}
+              <button className="gate-cell add-gate" onClick={() => placeAt(q)}
+                aria-label={`place ${selectedGate} on qubit ${q}`}>+</button>
             </div>
           ))}
         </div>
@@ -190,9 +216,17 @@ export default function CircuitStudio() {
         )}
 
         <div className="row" style={{ marginTop: 14 }}>
+          <label className="field">Simulation mode
+            <select value={mode} onChange={e => setMode(e.target.value as typeof mode)}>
+              <option value="statevector">Statevector · ideal</option>
+              <option value="density_matrix">Density matrix</option>
+            </select></label>
+          {mode === "density_matrix" && <label className="field">Depolarizing probability
+            <input type="number" min={0} max={1} step={0.01} value={noise} onChange={e => setNoise(Math.max(0, Math.min(1, +e.target.value || 0)))} />
+          </label>}
           <label className="field">Shots
             <input type="number" min={1} max={10000000} value={shots}
-                   onChange={(e) => setShots(Math.max(1, +e.target.value || 1))} />
+                   onChange={(e) => setShots(Math.min(10000000, Math.max(1, Math.floor(+e.target.value || 1))))} />
           </label>
           <label className="field">Seed
             <input type="number" value={seed} onChange={(e) => setSeed(+e.target.value || 0)} />
@@ -200,12 +234,18 @@ export default function CircuitStudio() {
           <button className="btn" disabled={running} onClick={execute}>
             {running ? "Running…" : "Run circuit"}
           </button>
+          <button className="btn secondary" onClick={() => {
+            const url = URL.createObjectURL(new Blob([JSON.stringify(buildDocument(), null, 2)], { type: "application/json" }));
+            const a = document.createElement("a"); a.href = url; a.download = "quantumlab-circuit.json"; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+          }}>Export circuit</button>
         </div>
+        <p className="note-list">{mode === "density_matrix" ? "Samples the unmeasured density matrix diagonal; depolarizing noise applies after each gate." : "Samples terminal measurements; ideal pre-measurement amplitudes are shown below."}</p>
       </div>
 
       {error && <div className="error-box">{error}</div>}
 
-      {result && (
+      {result && signature !== runSignature && <p role="status" className="note-list">Circuit or settings changed. Run again to refresh results.</p>}
+      {result && signature === runSignature && (
         <div className="grid2">
           <div className="panel">
             <h3>Measurement distribution</h3>
@@ -222,22 +262,30 @@ export default function CircuitStudio() {
             <h3>State inspection</h3>
             {result.statevector && (
               <table className="data-table">
-                <thead><tr><th>Basis</th><th>Amplitude</th><th>P</th></tr></thead>
+                <thead><tr><th>Basis</th><th>Amplitude</th><th>Phase (rad)</th><th>P</th></tr></thead>
                 <tbody>
                   {Object.entries(result.statevector).map(([basis, a]) => (
                     <tr key={basis}>
                       <td>|{basis}⟩</td>
                       <td className="kv">{a.re.toFixed(4)} {a.im >= 0 ? "+" : "−"} {Math.abs(a.im).toFixed(4)}i</td>
+                      <td>{Math.atan2(a.im, a.re).toFixed(3)}</td>
                       <td>{a.p.toFixed(6)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             )}
+            {result.density_probabilities && <>
+              <p>Exact computational-basis probabilities</p>
+              <BarChart entries={Object.entries(result.density_probabilities)} title="Density matrix diagonal" />
+            </>}
             {result.bloch_vector && (
-              <p className="kv" style={{ marginTop: 10 }}>
-                Bloch vector: <b>x={result.bloch_vector[0]}</b> y={result.bloch_vector[1]} z={result.bloch_vector[2]}
-              </p>
+              <div className="bloch-readout">
+                <h4>Bloch vector</h4>
+                {result.bloch_vector.map((v, i) => <div className="bloch-axis" key={i}>
+                  <span>{"xyz"[i]}</span><div className="bloch-track"><span style={{left: `${v < 0 ? 50 + 50*v : 50}%`, width: `${50*Math.abs(v)}%`}} /></div><span className="kv">{v.toFixed(4)}</span>
+                </div>)}
+              </div>
             )}
             {result.entanglement_entropy_bits && (
               <p className="kv" style={{ marginTop: 10 }}>
@@ -255,7 +303,7 @@ export default function CircuitStudio() {
         </div>
       )}
 
-      <DistributedPanel buildCircuit={buildDocument} nQubits={nQubits} seed={seed} />
+      <DistributedPanel buildCircuit={() => buildDocument()} nQubits={nQubits} seed={seed} />
     </div>
   );
 }

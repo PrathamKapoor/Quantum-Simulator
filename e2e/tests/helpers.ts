@@ -62,6 +62,7 @@ export const NAV_PAGES: Array<[string, string]> = [
   ["Hardware Lab", "Hardware Lab"],
   ["Experiments", "Experiments"],
   ["Documentation", "Documentation"],
+  ["Book Lab", "Book Lab"],
 ];
 
 /** Start one experiment through the real UI (templates) and return its name. */

@@ -61,11 +61,19 @@ export default function Dashboard() {
 
   return (
     <div>
-      <h1 className="page-title">QuantumLab</h1>
-      <p className="page-sub">
-        An integrated quantum computing, information, and networking research laboratory.
-        Every number in this application comes from real simulation — nothing is fabricated.
-      </p>
+      <div className="dashboard-hero">
+        <div>
+          <h1 className="page-title">QuantumLab</h1>
+          <p className="hero-lead">Explore the mechanics of quantum systems.</p>
+          <p className="page-sub">Build circuits, test protocols and reproduce results using one local simulation engine.</p>
+          <a className="hero-action" href="#circuit">Open circuit workspace <span aria-hidden="true">→</span></a>
+        </div>
+        <div className="hero-orbit" aria-hidden="true">
+          <div className="orbit orbit-a" /><div className="orbit orbit-b" /><div className="orbit orbit-c" /><div className="orbit-core" />
+          <span className="orbit-label">|ψ⟩</span>
+        </div>
+      </div>
+
 
       <div className="metric-cards">
         <MetricCard label="Backend" value={health?.status === "ok" ? "Healthy" : health ? "Degraded" : "…"} />
@@ -77,6 +85,21 @@ export default function Dashboard() {
         </button>
       </div>
 
+      <h2 className="section-title">Explore the labs</h2>
+      <div className="lab-gallery">
+        {[
+          ["circuit", "⊕", "Circuit design", "Build and inspect quantum states."],
+          ["algorithms", "∿", "Algorithm library", "Run Grover, QFT and order finding."],
+          ["network", "◇", "Quantum networks", "Study entanglement and routing."],
+          ["qec", "⊞", "Fault tolerance", "Explore codes, errors and decoders."],
+          ["info", "◉", "State analytics", "Inspect entropy, fidelity and channels."],
+          ["book", "▧", "Textbook experiments", "Explore source-linked simulations."],
+        ].map(([route, symbol, label, desc]) => <a className="lab-tile" href={`#${route}`} key={route}>
+          <span className="lab-symbol" aria-hidden="true">{symbol}</span>
+          <strong>{label}</strong><span>{desc}</span><span className="lab-arrow" aria-hidden="true">↗</span>
+        </a>)}
+      </div>
+      <h2 className="section-title">Run an experiment</h2>
       <div className="grid2">
         <div className="panel">
           <h3>Flagship demos</h3>

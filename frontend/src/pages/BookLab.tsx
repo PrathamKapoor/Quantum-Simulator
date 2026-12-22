@@ -251,6 +251,7 @@ export default function BookLab() {
 
   return (
     <div className="panel">
+      <h1 className="page-title">Book Lab</h1>
       <h3>Book Laboratory — McMahon, Quantum Computing Explained</h3>
       <p style={{ fontSize: 12.5, color: "var(--text-dim)", marginTop: 0 }}>
         Each chapter's concepts as a runnable, seeded experiment. Every run

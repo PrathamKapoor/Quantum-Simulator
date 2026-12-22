@@ -12,6 +12,7 @@ for (const port of [apiPort, webPort]) {
 const apiOrigin = `http://127.0.0.1:${apiPort}`;
 const webOrigin = `http://localhost:${webPort}`;
 const directory = path.dirname(fileURLToPath(import.meta.url));
+const python = process.env.QUANTUMLAB_E2E_PYTHON ?? (process.platform === "win32" ? "..\\.venv\\Scripts\\python.exe" : "python");
 // One database per invocation; workers inherit the parent invocation's path.
 process.env.QUANTUMLAB_E2E_DB ??= path.join(directory, `e2e-${process.pid}-${Date.now()}.db`);
 process.env.QUANTUMLAB_E2E_API_ORIGIN = apiOrigin;
@@ -36,12 +37,13 @@ export default defineConfig({
     baseURL: webOrigin,
     viewport: { width: 1440, height: 900 },
     trace: "retain-on-failure",
+    launchOptions: process.env.QUANTUMLAB_E2E_CHROMIUM ? { executablePath: process.env.QUANTUMLAB_E2E_CHROMIUM } : {},
     screenshot: "only-on-failure",
   },
   outputDir: "./test-results",
   webServer: [
     {
-      command: `..\\.venv\\Scripts\\python.exe -m uvicorn app.api.main:app --host 127.0.0.1 --port ${apiPort}`,
+      command: `"${python}" -m uvicorn app.api.main:app --host 127.0.0.1 --port ${apiPort}`,
       cwd: "../backend",
       url: `${apiOrigin}/api/health`,
       reuseExistingServer: false,

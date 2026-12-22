@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { AppProvider, useApp } from "./lib/appstate";
+import { WorkspaceSearch } from "./components/WorkspaceSearch";
 
 import Dashboard from "./pages/Dashboard";
 import CircuitStudio from "./pages/CircuitStudio";
@@ -34,7 +35,7 @@ const GROUPS = [
   { label: "Research labs", pages: ["network", "qec", "protocols", "optimize", "info", "hardware"] },
   { label: "Library", pages: ["experiments", "book", "docs"] },
 ];
-const ICONS: Record<string, string> = { dashboard: "▦", circuit: "⊕", algorithms: "∿", network: "◇", qec: "⊞", protocols: "⌁", optimize: "↗", info: "◉", hardware: "▤", experiments: "⚗", book: "▧", docs: "≡" };
+const ICONS: Record<string, string> = { dashboard: "▦", circuit: "⊕", algorithms: "∿", network: "◇", qec: "⊞", protocols: "⌁", optimize: "↗", info: "◉", hardware: "▤", experiments: "⊙", book: "▧", docs: "≡" };
 
 function Shell() {
   const { theme, toggleTheme, backendOk } = useApp();
@@ -73,6 +74,7 @@ function Shell() {
           <strong style={{ fontSize: 13 }}>{PAGES[page]?.label ?? "Dashboard"}</strong>
           <span className="toolbar-context">/ Local research</span>
           <div style={{ flex: 1 }} />
+          <WorkspaceSearch destinations={GROUPS.flatMap(group => group.pages.map(key => ({key, label: PAGES[key].label, group: group.label})))} navigate={navigate} />
           <button className="btn secondary small" onClick={toggleTheme} aria-label="Toggle color theme">
             {theme === "dark" ? "Light mode" : "Dark mode"}
           </button>

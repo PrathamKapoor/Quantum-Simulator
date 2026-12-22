@@ -60,17 +60,31 @@ export default function Dashboard() {
   ];
 
   return (
-    <div>
+    <div className="dashboard-workbench">
       <div className="dashboard-hero">
-        <div>
+        <div className="hero-copy">
           <h1 className="page-title">QuantumLab</h1>
-          <p className="hero-lead">Explore the mechanics of quantum systems.</p>
-          <p className="page-sub">Build circuits, test protocols and reproduce results using one local simulation engine.</p>
-          <a className="hero-action" href="#circuit">Open circuit workspace <span aria-hidden="true">→</span></a>
+          <p className="hero-lead">From a single qubit<br className="hero-break" /> to a quantum network.</p>
+          <p className="page-sub">Design circuits, investigate quantum information and reproduce experiments on a shared simulation engine.</p>
+          <div className="hero-controls">
+            <a className="hero-action" href="#circuit">Open circuit workspace <span aria-hidden="true">↗</span></a>
+            <button type="button" className="btn secondary" disabled={busy !== null}
+              onClick={() => { void runDemo(demos[0][0], demos[0][2]); document.getElementById("demo-output")?.scrollIntoView({block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"}); }}>{busy === demos[0][0] ? "Running…" : "Run Bell demo"}</button>
+          </div>
         </div>
-        <div className="hero-orbit" aria-hidden="true">
-          <div className="orbit orbit-a" /><div className="orbit orbit-b" /><div className="orbit orbit-c" /><div className="orbit-core" />
-          <span className="orbit-label">|ψ⟩</span>
+        <div className="hero-instrument" aria-label="Bell state preparation diagram">
+          <div className="instrument-header"><span>Bell-state circuit</span><span>2 qubits</span></div>
+          <div className="bell-diagram" role="img" aria-label="Hadamard on qubit zero followed by controlled X on qubit one">
+            <div className="bell-wire"><span>q₀</span><span className="bell-zero">|0⟩</span><i className="bell-line" /><span className="bell-gate">H</span><span className="bell-control" /><span className="bell-out">q₀</span></div>
+            <div className="bell-wire"><span>q₁</span><span className="bell-zero">|0⟩</span><i className="bell-line delay" /><span className="bell-target">⊕</span><span className="bell-out">q₁</span></div>
+          </div>
+          <div className="bell-state">
+            <span className="instrument-caption">Expected ideal state</span>
+            <strong>|Φ⁺⟩ = (|00⟩ + |11⟩) / √2</strong>
+            <div className="bell-probabilities">
+              {["00", "01", "10", "11"].map(bits => <div key={bits} className="bell-bin"><div className="bell-bin-track"><span style={{height: bits === "00" || bits === "11" ? "50%" : "0%"}} /></div><span>{bits}</span></div>)}
+            </div>
+          </div>
         </div>
       </div>
 
@@ -85,21 +99,37 @@ export default function Dashboard() {
         </button>
       </div>
 
-      <h2 className="section-title">Explore the labs</h2>
-      <div className="lab-gallery">
-        {[
-          ["circuit", "⊕", "Circuit design", "Build and inspect quantum states."],
-          ["algorithms", "∿", "Algorithm library", "Run Grover, QFT and order finding."],
-          ["network", "◇", "Quantum networks", "Study entanglement and routing."],
-          ["qec", "⊞", "Fault tolerance", "Explore codes, errors and decoders."],
-          ["info", "◉", "State analytics", "Inspect entropy, fidelity and channels."],
-          ["book", "▧", "Textbook experiments", "Explore source-linked simulations."],
-        ].map(([route, symbol, label, desc]) => <a className="lab-tile" href={`#${route}`} key={route}>
-          <span className="lab-symbol" aria-hidden="true">{symbol}</span>
-          <strong>{label}</strong><span>{desc}</span><span className="lab-arrow" aria-hidden="true">↗</span>
-        </a>)}
-      </div>
-      <h2 className="section-title">Run an experiment</h2>
+      <section className="lab-directory">
+        <div className="directory-heading"><h2 className="section-title">Research workspaces</h2><span>Choose a domain</span></div>
+        <div className="lab-directory-grid">
+          {[
+            ["Circuit & algorithms", [
+              ["circuit", "⊕", "Circuit design", "Build and inspect quantum states."],
+              ["algorithms", "∿", "Algorithm library", "Grover, QFT and order finding."],
+              ["info", "◉", "State analytics", "Entropy, fidelity and channels."],
+              ["optimize", "↗", "Optimization & QML", "VQE, QAOA and learning models."],
+            ]],
+            ["Systems & protocols", [
+              ["network", "◇", "Quantum networks", "Entanglement, repeaters and routing."],
+              ["qec", "⊞", "Fault tolerance", "Codes, errors and decoders."],
+              ["protocols", "⌁", "Cryptography lab", "BB84, Bell tests and QRNG."],
+              ["hardware", "▤", "Hardware simulation", "Transpilation and mitigation."],
+            ]],
+            ["Experiments & learning", [
+              ["experiments", "⊙", "Experiment runner", "Parameter sweeps and comparisons."],
+              ["book", "▧", "Textbook experiments", "Source-linked simulations."],
+              ["docs", "≡", "Scientific documentation", "Models, assumptions and limits."],
+            ]],
+          ].map(([group, links]) => <div className="lab-directory-group" key={group as string}>
+            <h3>{group as string}</h3>
+            {(links as string[][]).map(([route, symbol, label, desc]) => <a className="lab-directory-link" href={`#${route}`} key={route}>
+              <span className="directory-icon" aria-hidden="true">{symbol}</span>
+              <span><strong>{label}</strong><small>{desc}</small></span><span className="directory-arrow" aria-hidden="true">↗</span>
+            </a>)}
+          </div>)}
+        </div>
+      </section>
+      <h2 className="section-title" id="demo-output">Run an experiment</h2>
       <div className="grid2">
         <div className="panel">
           <h3>Flagship demos</h3>

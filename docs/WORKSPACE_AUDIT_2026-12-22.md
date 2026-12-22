@@ -44,6 +44,7 @@ The exact AI Connect reference was ambiguous (several unrelated sites use the na
 - Density matrix mode samples the diagonal of the unmeasured state (terminal measurement would collapse before sampling). Depolarizing gate noise is optional, probability bounded by the UI. This is a simulator model, not hardware noise calibration.
 - Exact density basis probabilities (up to 8 qubits), one-qubit Bloch components, statevector phase in radians, and stale-result indication. Native JSON circuit export, not OpenQASM.
 - Corrected complex-unitary density contraction: row axes receive U, column axes receive conjugate U. Prior code gave conjugate evolution for complex gates. Tests use independent full-matrix multiplication, including nonadjacent controlled rotation, plus an API phase-qubit check.
+- Corrected QEC lattice check identity: X and Z check indices are local to their families; coordinates, defects and match endpoints now use composite kind:index keys.
 - Portable E2E launcher accepts Python and Chromium paths. Book Lab added to navigation exercise. Existing routes and shared backend architecture preserved.
 
 ## Priorities after this pass
@@ -58,3 +59,12 @@ The exact AI Connect reference was ambiguous (several unrelated sites use the na
 ## Acceptance
 
 For future changes, keep the existing API and browser suites, add independent oracle tests for scientific changes, verify desktop/mobile, check accessibility and capture real screenshots. A green build alone does not establish scientific correctness.
+
+### Current verification evidence
+
+- Focused backend regression (quantum core, API, circuits): 130/130 passed.
+- Playwright real-browser smoke + scientific workflows + new studio workflows: 22/22 passed.
+- Visual run: dashboard, executed circuit, reduced-width experiments: 3/3 passed; screenshots inspected.
+- Surface-code lattice follow-up: 1/1 passed with 8 distinct check positions and no duplicate-key error.
+- Frontend TypeScript/Vite production build and oxlint exit 0; pre-existing lint warnings remain.
+- Full non-extended suite on updated backend: 1,145 selected, 4 deselected; started but no confirmed final result at handoff. Full browser suite beyond the selected tests not yet certified. Keep this PR draft until complete.

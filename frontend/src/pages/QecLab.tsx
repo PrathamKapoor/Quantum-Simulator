@@ -213,9 +213,9 @@ function RotatedSurfaceCodePanel() {
   const px = (v: number) => M + v * (S - 2 * M);
   const dataPos = new Map<number, { x: number; y: number }>();
   layout?.data_qubits.forEach((q: any) => dataPos.set(q.index, { x: px(q.x), y: px(q.y) }));
-  const checkPos = new Map<number, { x: number; y: number }>();
-  layout?.checks.forEach((c: any) => checkPos.set(c.index, { x: px(c.x), y: px(c.y) }));
-  const defectIdx = new Set((decoded?.events ?? []).map((e: any) => e.check_index));
+  const checkPos = new Map<string, { x: number; y: number }>();
+  layout?.checks.forEach((c: any) => checkPos.set(`${c.kind}:${c.index}`, { x: px(c.x), y: px(c.y) }));
+  const defectIdx = new Set((decoded?.events ?? []).map((e: any) => `${e.check_kind}:${e.check_index}`));
   const errX = new Set(decoded?.error_support?.X ?? []);
   const errZ = new Set(decoded?.error_support?.Z ?? []);
   const chainQ = new Map<string, number>();
@@ -266,9 +266,9 @@ function RotatedSurfaceCodePanel() {
             <svg viewBox={`0 0 ${S} ${S}`} width={S} role="img" aria-label="rotated surface code lattice">
               {/* matching edges */}
               {decoded.matching.map((m: any, i: number) => {
-                const a = checkPos.get(m.a.check_index);
+                const a = checkPos.get(`${m.a.check_kind}:${m.a.check_index}`);
                 const b = m.kind === "pair" && m.b
-                  ? checkPos.get(m.b.check_index)
+                  ? checkPos.get(`${m.b.check_kind}:${m.b.check_index}`)
                   : dataPos.get(m.exit_qubit);
                 if (!a || !b) return null;
                 return (
@@ -281,12 +281,12 @@ function RotatedSurfaceCodePanel() {
               })}
               {/* checks */}
               {layout.checks.map((c: any) => {
-                const pos = checkPos.get(c.index);
+                const pos = checkPos.get(`${c.kind}:${c.index}`);
                 if (!pos) return null;
-                const isDefect = defectIdx.has(c.index);
+                const isDefect = defectIdx.has(`${c.kind}:${c.index}`);
                 const col = c.kind === "X" ? X_COLOR : Z_COLOR;
                 return (
-                  <rect key={`c${c.index}`} x={pos.x - 5} y={pos.y - 5} width={10} height={10}
+                  <rect key={`c${c.kind}:${c.index}`} data-check={`${c.kind}:${c.index}`} x={pos.x - 5} y={pos.y - 5} width={10} height={10}
                         fill={col} opacity={0.55}
                         stroke={isDefect ? "#ffffff" : "none"} strokeWidth={isDefect ? 2 : 0}>
                     <title>{`${c.kind}-check ${c.index} (weight ${c.support.length})${isDefect ? " — DEFECT" : ""}`}</title>

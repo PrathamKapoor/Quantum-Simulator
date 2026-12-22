@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { AppProvider, useApp } from "./lib/appstate";
+import { WorkspaceSearch } from "./components/WorkspaceSearch";
 
 import Dashboard from "./pages/Dashboard";
 import CircuitStudio from "./pages/CircuitStudio";
@@ -29,6 +30,13 @@ const PAGES: Record<string, { label: string; component: React.ComponentType }> =
   book: { label: "Book Lab", component: BookLab },
 };
 
+const GROUPS = [
+  { label: "Workspace", pages: ["dashboard", "circuit", "algorithms"] },
+  { label: "Research labs", pages: ["network", "qec", "protocols", "optimize", "info", "hardware"] },
+  { label: "Library", pages: ["experiments", "book", "docs"] },
+];
+const ICONS: Record<string, string> = { dashboard: "▦", circuit: "⊕", algorithms: "∿", network: "◇", qec: "⊞", protocols: "⌁", optimize: "↗", info: "◉", hardware: "▤", experiments: "⊙", book: "▧", docs: "≡" };
+
 function Shell() {
   const { theme, toggleTheme, backendOk } = useApp();
   const [page, setPage] = useState<string>(() => location.hash.slice(1) || "dashboard");
@@ -48,30 +56,28 @@ function Shell() {
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <div className="logo">QUANTUM<span>LAB</span></div>
+        <div className="logo"><span className="brand-mark" aria-hidden="true">◈</span> Quantum<span>Lab</span></div>
         <nav aria-label="Main navigation">
-          {Object.entries(PAGES).map(([key, p]) => (
-            <a
-              key={key}
+          {GROUPS.map(group => <div className="nav-group" key={group.label}>
+            <div className="nav-group-label">{group.label}</div>
+            {group.pages.map(key => <a key={key}
               className={"nav-item" + (page === key ? " active" : "")}
-              onClick={() => navigate(key)}
-              href={`#${key}`}
-            >
-              {p.label}
-            </a>
-          ))}
+              href={`#${key}`} onClick={() => navigate(key)}
+              aria-current={page === key ? "page" : undefined}>
+              <span className="nav-icon" aria-hidden="true">{ICONS[key]}</span>{PAGES[key].label}
+            </a>)}
+          </div>)}
         </nav>
-        <div style={{ padding: "10px 18px", borderTop: "1px solid var(--border)" }}>
-          <button className="btn secondary small" onClick={toggleTheme} aria-label="Toggle color theme">
-            {theme === "dark" ? "Light mode" : "Dark mode"}
-          </button>
-        </div>
       </aside>
       <div className="main">
         <header className="toolbar">
           <strong style={{ fontSize: 13 }}>{PAGES[page]?.label ?? "Dashboard"}</strong>
-          <span style={{ color: "var(--text-dim)", fontSize: 12 }}>Project: default</span>
+          <span className="toolbar-context">/ Local research</span>
           <div style={{ flex: 1 }} />
+          <WorkspaceSearch destinations={GROUPS.flatMap(group => group.pages.map(key => ({key, label: PAGES[key].label, group: group.label})))} navigate={navigate} />
+          <button className="btn secondary small" onClick={toggleTheme} aria-label="Toggle color theme">
+            {theme === "dark" ? "Light mode" : "Dark mode"}
+          </button>
           <span className={"badge " + (backendOk === null ? "warn" : backendOk ? "ok" : "err")}>
             {backendOk === null ? "Checking backend…" : backendOk ? "Backend connected" : "Backend offline"}
           </span>
@@ -81,7 +87,6 @@ function Shell() {
         </main>
         <footer className="statusbar">
           <span>Backend: {backendOk ? "Connected" : backendOk === false ? "Offline" : "…"}</span>
-          <span>Simulation: Idle</span>
           <span>v0.1.0</span>
           <span style={{ marginLeft: "auto" }}>Quantum computing · information · networking</span>
         </footer>

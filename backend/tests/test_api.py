@@ -68,6 +68,32 @@ class TestCircuitEndpoints:
         assert keys == ["00", "11"]
 
 
+    def test_density_bell_samples_unmeasured_state(self, client):
+        doc = bell_document()
+        doc["operations"].pop()  # density-mode diagonal sampling, no collapse
+        body = client.post("/api/circuits/execute", json={
+            "circuit": doc, "mode": "density_matrix", "shots": 1024, "seed": 42,
+        }).json()
+        assert body["density_probabilities"] == {"00": 0.5, "11": 0.5}
+        assert set(body["counts"]) == {"00", "11"}
+        assert body["density_summary"]["purity"] == 1.0
+
+    def test_density_phase_qubit_bloch_and_noise(self, client):
+        from app.circuits import Circuit, circuit_to_dict
+        doc = circuit_to_dict(Circuit(num_qubits=1, num_clbits=1).add_gate("H", [0]).add_gate("S", [0]))
+        body = client.post("/api/circuits/execute", json={
+            "circuit": doc, "mode": "density_matrix", "shots": 512, "seed": 42,
+        }).json()
+        assert body["bloch_vector"] == pytest.approx([0, 1, 0])
+        assert body["density_probabilities"] == {"0": 0.5, "1": 0.5}
+        noisy = client.post("/api/circuits/execute", json={
+            "circuit": doc, "mode": "density_matrix", "shots": 512, "seed": 42,
+            "noise_config": {"default_gate_error": {"type": "depolarizing", "probability": 0.2}},
+        }).json()
+        assert 0 < noisy["bloch_vector"][1] < 1
+        assert 0.5 < noisy["density_summary"]["purity"] < 1
+
+
 class TestAlgorithmEndpoints:
     def test_grover(self, client):
         r = client.post("/api/algorithms/grover",

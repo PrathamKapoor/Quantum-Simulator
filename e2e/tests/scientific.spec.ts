@@ -139,6 +139,11 @@ test.describe("QEC Lab", () => {
     await expect(panel.locator("svg[aria-label='rotated surface code lattice']")).toBeVisible({
       timeout: 30_000,
     });
+    const checks = panel.locator("svg[aria-label='rotated surface code lattice'] rect[data-check]");
+    await expect(checks).toHaveCount(8);
+    const positions = await checks.evaluateAll(nodes => nodes.map(n => n.getAttribute("x") + ":" + n.getAttribute("y")));
+    expect(new Set(positions).size).toBe(8);
+    expect(monitor.consoleErrors.filter(e => e.includes("same key"))).toEqual([]);
     await expect(panel.getByText(/Outcome:/)).toBeVisible();
     await expect(
       panel.locator(".badge").filter({ hasText: /CORRECTED|LOGICAL_[XYZ]/ }),

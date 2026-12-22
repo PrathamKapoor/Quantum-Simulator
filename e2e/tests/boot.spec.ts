@@ -38,6 +38,7 @@ test("direct hash navigation renders every route", async ({ page }) => {
     ["#hardware", "Hardware Lab"],
     ["#experiments", "Experiments"],
     ["#docs", "Documentation"],
+    ["#book", "Book Lab"],
   ];
   for (const [hash, heading] of routes) {
     await page.goto(`/${hash}`);

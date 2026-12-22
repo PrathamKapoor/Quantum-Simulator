@@ -66,6 +66,7 @@ export interface ExecutedCircuit {
   marginal_probabilities?: Record<string, number>;
   bloch_vector?: [number, number, number];
   entanglement_entropy_bits?: number[];
+  density_probabilities?: Record<string, number>;
   density_summary?: { purity: number; entropy_bits: number };
   warnings: string[];
 }

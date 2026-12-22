@@ -74,13 +74,13 @@ def apply_gate_density(
     """Apply a unitary gate to a density matrix: ``rho' = M rho M†``.
 
     rho is reshaped to axes [row-bits MSB..LSB, col-bits MSB..LSB].
-    The ket (column) side contracts with M, the bra (row) side with conj(M).
+    The ket (row) side contracts with M, the bra (column) side with conj(M).
     Operand order is preserved on both sides (first operand = MSB).
     """
     t = rho.reshape((2,) * (2 * n_qubits))
     # Column bits live at positions 2n-1-q, row bits at positions n-1-q.
-    ket_axes = [2 * n_qubits - 1 - q for q in qubits]
-    bra_axes = [n_qubits - 1 - q for q in qubits]
+    ket_axes = [n_qubits - 1 - q for q in qubits]
+    bra_axes = [2 * n_qubits - 1 - q for q in qubits]
     t = apply_matrix_to_axes(t, ket_axes, mat)
     t = apply_matrix_to_axes(t, bra_axes, mat.conj())
     return t.reshape(rho.shape)
